@@ -9,6 +9,14 @@ draft for a polite fee reminder in English or Hindi.
 
 ![Demo: dashboard, search, a payment, cancelling it, and a Hindi reminder](docs/screenshots/demo.gif)
 
+## Why this project
+
+When a coaching centre tracks fees in a notebook or a spreadsheet, two people can record the same payment, and it is hard
+to say what is still pending. Fee Tracker keeps one correct balance for each student.
+
+It is a portfolio project. It shows how I handle money, security, background jobs, AI and testing in a small Laravel and
+React app.
+
 ## Features
 
 - **Students:** add, edit, search and pagination, with the balance of each student.
@@ -154,3 +162,10 @@ GitHub Actions runs all of these on every push. It also starts the Docker demo, 
 
 The backend tests need MySQL, not SQLite, because the app depends on MySQL row locks. They use only the
 `fee_tracker_test` database.
+
+## Author
+
+**Mohammad Arif**, Senior Full-Stack Engineer (Laravel, React, MySQL)
+
+[Portfolio](https://forarif.github.io/) | [LinkedIn](https://www.linkedin.com/in/tech-arif) |
+[GitHub](https://github.com/forarif)
