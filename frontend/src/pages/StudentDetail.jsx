@@ -2,12 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import PaymentForm from '../components/PaymentForm'
-import { Empty, ErrorMessage, Loading } from '../components/Status'
+import PaymentTable from '../components/PaymentTable'
+import { ErrorMessage, Loading } from '../components/Status'
 import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks/useApi'
-import { formatDate } from '../utils/date'
 import { formatPaise } from '../utils/money'
-import { PAYMENT_METHODS } from '../utils/paymentMethods'
 
 export default function StudentDetail() {
   const { id } = useParams()
@@ -79,49 +78,20 @@ function Details({ id }) {
       <h2>Payments</h2>
       {payments.loading && <Loading />}
       {payments.error && <ErrorMessage error={payments.error} onRetry={payments.reload} />}
-      {payments.data && <PaymentTable payments={payments.data.data} />}
+      {payments.data && <PaymentTable payments={payments.data.data} onCancelled={handleSaved} />}
 
-      {isAdmin && <DeleteStudent student={details} />}
+      {isAdmin && payments.data && <DeleteStudent student={details} hasPayments={payments.data.data.length > 0} />}
     </>
   )
 }
 
-function PaymentTable({ payments }) {
-  if (payments.length === 0) return <Empty>No payments yet.</Empty>
-
-  return (
-    <table className="table">
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Method</th>
-          <th>Recorded by</th>
-          <th className="number">Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        {payments.map((payment) => (
-          <tr key={payment.id}>
-            <td data-label="Date">{formatDate(payment.paid_on)}</td>
-            <td data-label="Method">{PAYMENT_METHODS[payment.method]}</td>
-            <td data-label="Recorded by">{payment.recorded_by}</td>
-            <td data-label="Amount" className="number">
-              {formatPaise(payment.amount_paise)}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
-
-function DeleteStudent({ student }) {
+function DeleteStudent({ student, hasPayments }) {
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState(null)
 
-  if (student.paid_paise > 0) {
+  if (hasPayments) {
     return <p className="muted danger-zone">This student has payments, so the record cannot be deleted.</p>
   }
 
@@ -146,7 +116,7 @@ function DeleteStudent({ student }) {
           <button type="button" className="button button-danger" disabled={deleting} onClick={handleDelete}>
             {deleting ? 'Deleting…' : 'Yes, delete'}
           </button>
-          <button type="button" className="button" disabled={deleting} onClick={() => setConfirming(false)}>
+          <button type="button" className="button" autoFocus disabled={deleting} onClick={() => setConfirming(false)}>
             Keep student
           </button>
         </div>

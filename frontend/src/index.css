@@ -50,6 +50,11 @@ a {
   outline-offset: 2px;
 }
 
+h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
 .muted {
   margin: 0;
   color: var(--muted);
@@ -212,6 +217,11 @@ main:focus {
   color: var(--accent);
 }
 
+.badge-cancelled {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 /* Forms */
 .field {
   margin-bottom: 1rem;
@@ -345,6 +355,10 @@ select {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.cancelled td {
+  color: var(--muted);
 }
 
 .pagination {
