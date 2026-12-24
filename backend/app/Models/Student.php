@@ -63,6 +63,16 @@ class Student extends Model
     }
 
     /**
+     * Only students who still owe money. Use it after withPaid().
+     *
+     * @param  Builder<Student>  $query
+     */
+    public function scopeWithPending(Builder $query): void
+    {
+        $query->havingRaw('total_fee_paise > coalesce(paid_paise, 0)');
+    }
+
+    /**
      * Match any part of the name, or the start of the email or phone.
      *
      * @param  Builder<Student>  $query
