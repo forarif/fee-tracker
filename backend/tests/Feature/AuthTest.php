@@ -62,6 +62,8 @@ class AuthTest extends TestCase
     public function test_guests_cannot_use_the_api(): void
     {
         $this->getJson('/api/me')->assertUnauthorized();
+        $this->getJson('/api/dashboard')->assertUnauthorized();
+        $this->getJson('/api/students')->assertUnauthorized();
         $this->postJson('/api/logout')->assertUnauthorized();
 
         // Opening the link directly in a browser must also give 401, not a redirect or an error page.
