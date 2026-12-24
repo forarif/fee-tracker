@@ -33,7 +33,7 @@ class StudentController extends Controller
     {
         Gate::authorize('view', $student);
 
-        return new StudentResource($student);
+        return new StudentResource($student->loadPaid());
     }
 
     public function update(SaveStudentRequest $request, Student $student): StudentResource

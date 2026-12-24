@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['name', 'email', 'phone', 'total_fee_paise'])]
 class Student extends Model
@@ -20,6 +21,45 @@ class Student extends Model
     protected function casts(): array
     {
         return ['total_fee_paise' => 'integer'];
+    }
+
+    /**
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Add "paid_paise" to every student in the same query, so a list has no N+1 problem.
+     *
+     * @param  Builder<Student>  $query
+     */
+    public function scopeWithPaid(Builder $query): void
+    {
+        $query->withSum('payments as paid_paise', 'amount_paise');
+    }
+
+    /**
+     * Load "paid_paise" for this one student.
+     */
+    public function loadPaid(): static
+    {
+        return $this->loadSum('payments as paid_paise', 'amount_paise');
+    }
+
+    /**
+     * Needs withPaid() or loadPaid() first. The sum is null when there are no payments.
+     */
+    public function paidPaise(): int
+    {
+        return (int) $this->paid_paise;
+    }
+
+    public function pendingPaise(): int
+    {
+        return $this->total_fee_paise - $this->paidPaise();
     }
 
     /**

@@ -22,6 +22,8 @@ class StudentResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'total_fee_paise' => $this->total_fee_paise,
+            'paid_paise' => $this->paidPaise(),
+            'pending_paise' => $this->pendingPaise(),
         ];
     }
 }
