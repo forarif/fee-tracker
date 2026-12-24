@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Enums\AuditAction;
 use App\Enums\PaymentMethod;
 use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['amount_paise', 'paid_on', 'method', 'request_id'])]
 class Payment extends Model
@@ -24,6 +27,7 @@ class Payment extends Model
             'amount_paise' => 'integer',
             'paid_on' => 'date',
             'method' => PaymentMethod::class,
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -43,6 +47,26 @@ class Payment extends Model
         return $this->belongsTo(User::class, 'recorded_by');
     }
 
+    /**
+     * The log entry that says who cancelled this payment, when and why.
+     *
+     * @return HasOne<AuditLog, $this>
+     */
+    public function cancellation(): HasOne
+    {
+        return $this->hasOne(AuditLog::class)->where('action', AuditAction::PaymentCancelled);
+    }
+
+    /**
+     * Every total must use this, so a cancelled payment is never counted as money.
+     *
+     * @param  Builder<Payment>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('cancelled_at');
+    }
+
     public function receiptNumber(): string
     {
         return sprintf('RCPT-%06d', $this->id);
@@ -53,7 +77,7 @@ class Payment extends Model
      */
     public function pendingAfterPaise(): int
     {
-        $paid = self::where('student_id', $this->student_id)->where('id', '<=', $this->id)->sum('amount_paise');
+        $paid = self::active()->where('student_id', $this->student_id)->where('id', '<=', $this->id)->sum('amount_paise');
 
         return $this->student->total_fee_paise - (int) $paid;
     }

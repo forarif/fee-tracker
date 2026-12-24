@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\Payment;
 use App\Models\User;
 
 class PaymentPolicy
@@ -14,5 +15,10 @@ class PaymentPolicy
     public function create(User $user): bool
     {
         return true;
+    }
+
+    public function cancel(User $user, Payment $payment): bool
+    {
+        return $user->isAdmin();
     }
 }

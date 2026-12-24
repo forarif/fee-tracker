@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
 use App\Jobs\SendPaymentReceipt;
+use App\Models\AuditLog;
 use App\Models\Payment;
 use App\Models\Student;
 use App\Models\User;
@@ -18,7 +20,7 @@ class PaymentService
     public function listFor(Student $student): Collection
     {
         return $student->payments()
-            ->with('recorder')
+            ->with(['recorder', 'cancellation.user'])
             ->latest('paid_on')
             ->latest('id')
             ->get();
@@ -56,6 +58,31 @@ class PaymentService
             SendPaymentReceipt::dispatch($payment);
 
             return $payment;
+        });
+    }
+
+    /**
+     * The payment is kept and marked as cancelled. The balance corrects itself, because it is always calculated.
+     */
+    public function cancel(Payment $payment, User $admin, string $reason): Payment
+    {
+        return DB::transaction(function () use ($payment, $admin, $reason) {
+            // The same lock as recording a payment, so the balance cannot change halfway.
+            Student::lockForUpdate()->findOrFail($payment->student_id);
+            $payment->refresh();
+
+            abort_if($payment->cancelled_at !== null, 409, 'This payment is already cancelled.');
+
+            $payment->forceFill(['cancelled_at' => now()])->save();
+
+            AuditLog::create([
+                'user_id' => $admin->id,
+                'payment_id' => $payment->id,
+                'action' => AuditAction::PaymentCancelled,
+                'reason' => $reason,
+            ]);
+
+            return $payment->load('recorder', 'cancellation.user');
         });
     }
 }

@@ -13,7 +13,7 @@ class DashboardService
     public function summary(): array
     {
         // A date range can use the index on paid_on. MONTH(paid_on) could not.
-        $collectedThisMonth = Payment::whereBetween('paid_on', [
+        $collectedThisMonth = Payment::active()->whereBetween('paid_on', [
             now()->startOfMonth()->toDateString(),
             now()->endOfMonth()->toDateString(),
         ])->sum('amount_paise');
@@ -21,7 +21,7 @@ class DashboardService
         return [
             'total_students' => Student::count(),
             'collected_this_month_paise' => (int) $collectedThisMonth,
-            'total_pending_paise' => (int) Student::sum('total_fee_paise') - (int) Payment::sum('amount_paise'),
+            'total_pending_paise' => (int) Student::sum('total_fee_paise') - (int) Payment::active()->sum('amount_paise'),
         ];
     }
 }

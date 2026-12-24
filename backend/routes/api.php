@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CancelPaymentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\StudentController;
@@ -15,4 +16,5 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('students', StudentController::class);
     Route::apiResource('students.payments', PaymentController::class)->only(['index', 'store']);
+    Route::post('/payments/{payment}/cancel', CancelPaymentController::class);
 });

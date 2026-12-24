@@ -24,6 +24,11 @@ class SendPaymentReceipt implements ShouldQueueAfterCommit
 
     public function handle(): void
     {
+        // The payment may have been cancelled while this job was waiting in the queue.
+        if ($this->payment->cancelled_at !== null) {
+            return;
+        }
+
         Mail::to($this->payment->student->email)->send(new PaymentReceiptMail($this->payment));
     }
 }

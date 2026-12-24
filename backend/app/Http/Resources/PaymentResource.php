@@ -22,6 +22,11 @@ class PaymentResource extends JsonResource
             'paid_on' => $this->paid_on->toDateString(),
             'method' => $this->method,
             'recorded_by' => $this->recorder->name,
+            'cancellation' => $this->cancelled_at === null ? null : [
+                'cancelled_by' => $this->cancellation->user->name,
+                'cancelled_at' => $this->cancelled_at->toIso8601String(),
+                'reason' => $this->cancellation->reason,
+            ],
         ];
     }
 }

@@ -38,7 +38,7 @@ class Student extends Model
      */
     public function scopeWithPaid(Builder $query): void
     {
-        $query->withSum('payments as paid_paise', 'amount_paise');
+        $query->withSum(['payments as paid_paise' => fn ($payments) => $payments->active()], 'amount_paise');
     }
 
     /**
@@ -46,7 +46,7 @@ class Student extends Model
      */
     public function loadPaid(): static
     {
-        return $this->loadSum('payments as paid_paise', 'amount_paise');
+        return $this->loadSum(['payments as paid_paise' => fn ($payments) => $payments->active()], 'amount_paise');
     }
 
     /**
