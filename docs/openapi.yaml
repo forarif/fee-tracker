@@ -130,7 +130,7 @@ paths:
     get:
       tags: [Students]
       operationId: listStudents
-      summary: List and search students, 15 on a page
+      summary: List and search students, 10 on a page
       parameters:
         - name: search
           in: query
