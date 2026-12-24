@@ -1,0 +1,21 @@
+# Secrets: only the .env.example files are allowed in Git
+.env
+.env.*
+!.env.example
+
+# Dependencies
+vendor/
+node_modules/
+
+# Build output, caches and logs
+dist/
+coverage/
+*.log
+.phpunit.cache/
+.phpunit.result.cache
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
