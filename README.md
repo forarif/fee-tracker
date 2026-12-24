@@ -41,7 +41,7 @@ removes the demo and its data.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     browser["React app"] -->|"JSON, session cookie"| api["Laravel API<br/>controllers, policies, form requests"]
     api --> services["Services<br/>money rules, transactions, row locks"]
     services --> db[("MySQL<br/>data, sessions, job queue")]
