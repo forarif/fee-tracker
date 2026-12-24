@@ -42,4 +42,19 @@ class Payment extends Model
     {
         return $this->belongsTo(User::class, 'recorded_by');
     }
+
+    public function receiptNumber(): string
+    {
+        return sprintf('RCPT-%06d', $this->id);
+    }
+
+    /**
+     * The balance right after this payment, so a delayed receipt is not changed by later payments.
+     */
+    public function pendingAfterPaise(): int
+    {
+        $paid = self::where('student_id', $this->student_id)->where('id', '<=', $this->id)->sum('amount_paise');
+
+        return $this->student->total_fee_paise - (int) $paid;
+    }
 }

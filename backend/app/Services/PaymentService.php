@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendPaymentReceipt;
 use App\Models\Payment;
 use App\Models\Student;
 use App\Models\User;
@@ -42,6 +43,9 @@ class PaymentService
             $payment = $student->payments()->make($data);
             $payment->recorder()->associate($recorder);
             $payment->save();
+
+            // Waits for the commit, see the job class.
+            SendPaymentReceipt::dispatch($payment);
 
             return $payment;
         });
