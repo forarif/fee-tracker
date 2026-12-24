@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import PaymentForm from '../components/PaymentForm'
 import PaymentTable from '../components/PaymentTable'
+import ReminderDraft from '../components/ReminderDraft'
 import { ErrorMessage, Loading } from '../components/Status'
 import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks/useApi'
@@ -79,6 +80,8 @@ function Details({ id }) {
       {payments.loading && <Loading />}
       {payments.error && <ErrorMessage error={payments.error} onRetry={payments.reload} />}
       {payments.data && <PaymentTable payments={payments.data.data} onCancelled={handleSaved} />}
+
+      {details.pending_paise > 0 && <ReminderDraft studentId={id} />}
 
       {isAdmin && payments.data && <DeleteStudent student={details} hasPayments={payments.data.data.length > 0} />}
     </>

@@ -332,7 +332,8 @@ summary {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
@@ -341,6 +342,10 @@ select {
   border-radius: var(--radius);
   color: var(--ink);
   font: inherit;
+}
+
+textarea {
+  resize: vertical;
 }
 
 [aria-invalid] {
@@ -368,6 +373,33 @@ select {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+}
+
+.actions-end {
+  align-items: flex-end;
+}
+
+.actions-end .field {
+  margin: 0;
+}
+
+/* AI fee reminder */
+.reminder-request {
+  margin-top: 1.25rem;
+}
+
+.reminder-text {
+  padding: 0.75rem 1rem;
+  background: var(--page);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+}
+
+.notice {
+  margin: 1rem 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--page);
+  border-left: 3px solid var(--accent);
 }
 
 .search {
