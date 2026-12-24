@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PaymentReceiptTest extends TestCase
@@ -24,6 +25,7 @@ class PaymentReceiptTest extends TestCase
 
         $pay = fn (int $paise) => $this->postJson("/api/students/{$student->id}/payments", [
             'amount_paise' => $paise, 'paid_on' => today()->toDateString(), 'method' => 'cash',
+            'request_id' => (string) Str::uuid(),
         ]);
 
         $pay(100001)->assertUnprocessable();
@@ -52,5 +54,15 @@ class PaymentReceiptTest extends TestCase
 
             return $mail->hasTo('ravi@example.com');
         });
+    }
+
+    public function test_a_name_cannot_put_a_link_or_html_in_the_email(): void
+    {
+        $student = Student::factory()->create(['name' => 'Ravi [Pay here](https://evil.example) <img src=x>']);
+        $html = (new PaymentReceiptMail(Payment::factory()->for($student)->create()))->render();
+
+        $this->assertStringContainsString('Pay here', $html);
+        $this->assertStringNotContainsString('href="https://evil.example"', $html);
+        $this->assertStringNotContainsString('<img src=x>', $html);
     }
 }
