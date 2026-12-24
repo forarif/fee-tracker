@@ -81,7 +81,7 @@ function Details({ id }) {
       {payments.error && <ErrorMessage error={payments.error} onRetry={payments.reload} />}
       {payments.data && <PaymentTable payments={payments.data.data} onCancelled={handleSaved} />}
 
-      {details.pending_paise > 0 && <ReminderDraft studentId={id} />}
+      {details.pending_paise > 0 && <ReminderDraft studentId={id} pendingPaise={details.pending_paise} />}
 
       {isAdmin && payments.data && <DeleteStudent student={details} hasPayments={payments.data.data.length > 0} />}
     </>

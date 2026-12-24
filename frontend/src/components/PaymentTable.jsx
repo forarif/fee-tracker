@@ -36,7 +36,7 @@ export default function PaymentTable({ payments, onCancelled }) {
         <tbody>
           {payments.map((payment) => (
             <tr key={payment.id} className={payment.cancellation ? 'cancelled' : undefined}>
-              <td data-label="Date">{formatDate(payment.paid_on)}</td>
+              <td data-label="Date" className="nowrap">{formatDate(payment.paid_on)}</td>
               <td data-label="Method">{PAYMENT_METHODS[payment.method]}</td>
               <td data-label="Recorded by">
                 <span>

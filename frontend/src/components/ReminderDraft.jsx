@@ -8,10 +8,11 @@ const POLL_MS = 1500
 const SLOW_AFTER_MS = 60000
 
 /** Asks the API for a reminder text, waits for the queue worker, and lets staff edit and approve it. Nothing is sent. */
-export default function ReminderDraft({ studentId }) {
+export default function ReminderDraft({ studentId, pendingPaise }) {
   const { data, error, reload } = useApi(`/api/students/${studentId}/reminder-draft`)
   const draft = data?.data
   const waiting = draft?.status === 'queued'
+  const outdated = ['ready', 'approved'].includes(draft?.status) && draft.amount_paise !== pendingPaise
 
   useEffect(() => {
     if (!waiting) return
@@ -31,17 +32,21 @@ export default function ReminderDraft({ studentId }) {
         <>
           {waiting && <Waiting key={draft.id} />}
           {draft?.status === 'failed' && <ErrorMessage error={{ message: draft.error }} />}
-          {draft?.status === 'ready' && <ReviewForm key={draft.id} draft={draft} onApproved={reload} />}
-          {draft?.status === 'approved' && <Approved key={draft.id} draft={draft} />}
-          {!waiting && <RequestForm studentId={studentId} isFirst={!draft} onRequested={reload} />}
+          {outdated && (
+            <p className="notice">The balance has changed, so the last draft shows an old amount. Please write a new one.</p>
+          )}
+          {draft?.status === 'ready' && !outdated && <ReviewForm key={draft.id} draft={draft} onApproved={reload} />}
+          {draft?.status === 'approved' && !outdated && <Approved key={draft.id} draft={draft} />}
+          {!waiting && <RequestForm studentId={studentId} lastLanguage={draft?.language} onRequested={reload} />}
         </>
       )}
     </section>
   )
 }
 
-function RequestForm({ studentId, isFirst, onRequested }) {
-  const [language, setLanguage] = useState('en')
+function RequestForm({ studentId, lastLanguage, onRequested }) {
+  const isFirst = !lastLanguage
+  const [language, setLanguage] = useState(lastLanguage ?? 'en')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 

@@ -31,7 +31,7 @@ test('staff asks for a draft, waits, edits it and approves it', async () => {
       return [200, { data: draft }]
     },
   })
-  render(<ReminderDraft studentId="7" />)
+  render(<ReminderDraft studentId="7" pendingPaise={50000} />)
 
   await userEvent.selectOptions(await screen.findByLabelText('Language'), 'Hindi')
   await userEvent.click(screen.getByRole('button', { name: 'Write a draft' }))
@@ -46,6 +46,7 @@ test('staff asks for a draft, waits, edits it and approves it', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Approve this message' }))
 
   expect(await screen.findByText(/Nothing was sent/)).toBeInTheDocument()
+  expect(screen.getByLabelText('Language')).toHaveValue('hi')
   expect(screen.getByText('Ravi ₹500.00 please')).toBeInTheDocument()
   expect(api.sent(ASK)).toEqual([{ language: 'hi' }])
   expect(api.sent(APPROVE)).toEqual([{ body: 'Ravi ₹500.00 please' }])
@@ -53,7 +54,7 @@ test('staff asks for a draft, waits, edits it and approves it', async () => {
 
 test('a sample is clearly marked and does not claim to be AI', async () => {
   mockApi({ [GET]: [200, { data: { ...ready, is_sample: true } }] })
-  render(<ReminderDraft studentId="7" />)
+  render(<ReminderDraft studentId="7" pendingPaise={50000} />)
 
   expect(await screen.findByText('Sample text, not written by AI.')).toBeInTheDocument()
   expect(screen.queryByText('First draft by AI.')).not.toBeInTheDocument()
@@ -61,7 +62,7 @@ test('a sample is clearly marked and does not claim to be AI', async () => {
 
 test('a failed draft shows the reason and can be asked for again', async () => {
   mockApi({ [GET]: [200, { data: { ...ready, status: 'failed', body: null, error: 'The AI service did not answer.' } }] })
-  render(<ReminderDraft studentId="7" />)
+  render(<ReminderDraft studentId="7" pendingPaise={50000} />)
 
   expect(await screen.findByRole('alert')).toHaveTextContent('The AI service did not answer.')
   expect(screen.getByRole('button', { name: 'Write a new draft' })).toBeEnabled()
@@ -70,9 +71,19 @@ test('a failed draft shows the reason and can be asked for again', async () => {
 test('the daily limit message comes from the API', async () => {
   const message = 'You have used all 20 reminder drafts for today. Please try again tomorrow.'
   mockApi({ [GET]: [200, { data: null }], [ASK]: [429, { message }] })
-  render(<ReminderDraft studentId="7" />)
+  render(<ReminderDraft studentId="7" pendingPaise={50000} />)
 
   await userEvent.click(await screen.findByRole('button', { name: 'Write a draft' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(message)
+})
+
+test.each(['ready', 'approved'])('a %s draft with an old amount cannot be used', async (status) => {
+  mockApi({ [GET]: [200, { data: { ...ready, status } }] })
+  render(<ReminderDraft studentId="7" pendingPaise={20000} />)
+
+  expect(await screen.findByText(/The balance has changed/)).toBeInTheDocument()
+  expect(screen.queryByText(/₹500/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Approve|Copy/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Write a new draft' })).toBeEnabled()
 })

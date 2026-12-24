@@ -383,6 +383,14 @@ textarea {
   margin: 0;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
+.table + .card {
+  margin-top: 1.5rem;
+}
+
 /* AI fee reminder */
 .reminder-request {
   margin-top: 1.25rem;
