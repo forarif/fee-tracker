@@ -19,7 +19,8 @@ export default function App() {
   )
 }
 
-function AppRoutes() {
+/** Exported without the router, so tests can start at any address. */
+export function AppRoutes() {
   const { status, retry } = useAuth()
 
   if (status === 'loading') return <Loading />
