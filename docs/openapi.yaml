@@ -1,0 +1,605 @@
+openapi: 3.1.0
+info:
+  title: Fee Tracker API
+  version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
+  description: |
+    API of a small fee management app for coaching centres.
+
+    **Money** is always a whole number of paise (₹1 = 100 paise), never a decimal.
+
+    **Login** uses a session cookie (Laravel Sanctum). First call `GET /sanctum/csrf-cookie`. Then send the value of the
+    `XSRF-TOKEN` cookie, URL-decoded, in the `X-XSRF-TOKEN` header of every POST, PUT and DELETE request. Requests must
+    come from the web app address, so the browser sends a matching `Origin` or `Referer` header.
+
+    **Roles:** staff can do everything except delete a student and cancel a payment. These two need an admin.
+
+    `backend/tests/Feature/OpenApiTest.php` fails if a route or a response field is missing here.
+servers:
+  - url: http://localhost:5180
+    description: The web app, which passes /api and /sanctum to the API
+security:
+  - session: []
+    csrf: []
+tags:
+  - name: Login
+    description: Session cookie and current user
+  - name: Students
+    description: Students and their balance
+  - name: Payments
+    description: Record and cancel payments
+  - name: Reminders
+    description: Fee reminder drafts written by AI and approved by staff
+  - name: Reports
+    description: Dashboard totals and CSV export
+
+paths:
+  /sanctum/csrf-cookie:
+    get:
+      tags: [Login]
+      operationId: getCsrfCookie
+      summary: Get the CSRF cookie
+      security: []
+      responses:
+        '204':
+          description: The XSRF-TOKEN and session cookies are set.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/login:
+    post:
+      tags: [Login]
+      operationId: login
+      summary: Log in
+      description: At most 5 tries a minute for one email and IP address, and 20 a minute for one IP address.
+      security:
+        - csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/User' }
+        '400':
+          description: The request did not come from the web app.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/logout:
+    post:
+      tags: [Login]
+      operationId: logout
+      summary: Log out
+      responses:
+        '204': { description: Logged out. }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+
+  /api/me:
+    get:
+      tags: [Login]
+      operationId: getCurrentUser
+      summary: The logged-in user
+      responses:
+        '200': { $ref: '#/components/responses/User' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+
+  /api/dashboard:
+    get:
+      tags: [Reports]
+      operationId: getDashboard
+      summary: Totals and the monthly collection of the last 12 months
+      responses:
+        '200':
+          description: Cancelled payments are not counted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Dashboard' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+
+  /api/reports/pending-fees.csv:
+    get:
+      tags: [Reports]
+      operationId: downloadPendingFees
+      summary: Download all students with pending fees
+      responses:
+        '200':
+          description: A CSV file in UTF-8, with amounts in rupees.
+          content:
+            text/csv:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+
+  /api/students:
+    get:
+      tags: [Students]
+      operationId: listStudents
+      summary: List and search students, 15 on a page
+      parameters:
+        - name: search
+          in: query
+          description: Any part of the name, or the start of the email or phone number.
+          schema: { type: string, maxLength: 100 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: One page of students.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Student' }
+                  meta:
+                    type: object
+                    description: Page numbers and totals from Laravel.
+                    properties:
+                      current_page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer }
+                      total: { type: integer }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    post:
+      tags: [Students]
+      operationId: createStudent
+      summary: Add a student
+      requestBody: { $ref: '#/components/requestBodies/Student' }
+      responses:
+        '201': { $ref: '#/components/responses/Student' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /api/students/{student}:
+    parameters:
+      - $ref: '#/components/parameters/Student'
+    get:
+      tags: [Students]
+      operationId: getStudent
+      summary: One student with the balance
+      responses:
+        '200': { $ref: '#/components/responses/Student' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Students]
+      operationId: updateStudent
+      summary: Edit a student
+      description: The total fee cannot be less than the amount already paid. PATCH does the same and needs all fields too.
+      requestBody: { $ref: '#/components/requestBodies/Student' }
+      responses:
+        '200': { $ref: '#/components/responses/Student' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Students]
+      operationId: deleteStudent
+      summary: Delete a student without payments (admin only)
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+
+  /api/students/{student}/payments:
+    parameters:
+      - $ref: '#/components/parameters/Student'
+    get:
+      tags: [Payments]
+      operationId: listPayments
+      summary: All payments of a student, including cancelled ones
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Payment' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Payments]
+      operationId: recordPayment
+      summary: Record a payment
+      description: |
+        The payment cannot be more than the pending balance. A receipt is emailed by a queued job.
+
+        Make one `request_id` for each payment and send the same one when you try again. Then a payment is never saved
+        twice, even if the first answer was lost.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount_paise, paid_on, method, request_id]
+              properties:
+                amount_paise: { type: integer, minimum: 1, examples: [150000] }
+                paid_on:
+                  type: string
+                  format: date
+                  description: From 2000-01-01 until today, in Indian time.
+                method: { $ref: '#/components/schemas/PaymentMethod' }
+                request_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: This request was already saved. Nothing new was recorded.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentAnswer' }
+        '201':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentAnswer' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /api/payments/{payment}/cancel:
+    parameters:
+      - name: payment
+        in: path
+        required: true
+        schema: { type: integer }
+    post:
+      tags: [Payments]
+      operationId: cancelPayment
+      summary: Cancel a payment (admin only)
+      description: The payment stays in the list, the balance goes up again, and the audit log saves who, when and why.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 255 }
+      responses:
+        '200':
+          description: Cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentAnswer' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /api/students/{student}/reminder-draft:
+    parameters:
+      - $ref: '#/components/parameters/Student'
+    get:
+      tags: [Reminders]
+      operationId: getLatestReminderDraft
+      summary: The newest reminder draft of a student
+      description: Ask again while the status is `queued`.
+      responses:
+        '200':
+          description: The draft, or null if there is none.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    oneOf:
+                      - $ref: '#/components/schemas/ReminderDraft'
+                      - type: 'null'
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/students/{student}/reminder-drafts:
+    parameters:
+      - $ref: '#/components/parameters/Student'
+    post:
+      tags: [Reminders]
+      operationId: requestReminderDraft
+      summary: Ask for a new reminder draft
+      description: A queued job writes the text. Each user has a daily limit. The student must have pending fees.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [language]
+              properties:
+                language: { $ref: '#/components/schemas/ReminderLanguage' }
+      responses:
+        '202':
+          description: Accepted. The status is `queued`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderDraftAnswer' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/reminder-drafts/{draft}/approve:
+    parameters:
+      - name: draft
+        in: path
+        required: true
+        schema: { type: integer }
+    post:
+      tags: [Reminders]
+      operationId: approveReminderDraft
+      summary: Save the final text of a draft
+      description: Nothing is sent. The text must contain the pending amount, and the balance must not have changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, maxLength: 2000 }
+      responses:
+        '200':
+          description: Approved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderDraftAnswer' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '419': { $ref: '#/components/responses/CsrfMismatch' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: fee-tracker-session
+    csrf:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+
+  parameters:
+    Student:
+      name: student
+      in: path
+      required: true
+      schema: { type: integer }
+
+  requestBodies:
+    Student:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, email, phone, total_fee_paise]
+            properties:
+              name: { type: string, maxLength: 255 }
+              email: { type: string, format: email, maxLength: 255 }
+              phone: { type: string, pattern: '^\+?[0-9]{10,15}$' }
+              total_fee_paise: { type: integer, minimum: 1, maximum: 1000000000 }
+
+  responses:
+    User:
+      description: The user.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: '#/components/schemas/User' }
+    Student:
+      description: The student.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: '#/components/schemas/Student' }
+    NotLoggedIn:
+      description: Not logged in.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: This needs an admin.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Not possible in the current state. The message says why.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    CsrfMismatch:
+      description: The CSRF token is missing or too old. Get a new cookie and try again.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Invalid:
+      description: The input is not valid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ValidationError' }
+    TooManyRequests:
+      description: A limit is reached. The message says which one.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, staff] }
+
+    Student:
+      type: object
+      required: [id, name, email, phone, total_fee_paise, paid_paise, pending_paise]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        total_fee_paise: { type: integer }
+        paid_paise: { type: integer, description: Sum of the payments that are not cancelled. }
+        pending_paise: { type: integer, description: Total fee minus paid. }
+
+    PaymentMethod:
+      type: string
+      enum: [cash, upi, card, bank_transfer]
+
+    Payment:
+      type: object
+      required: [id, amount_paise, paid_on, method, recorded_by, cancellation]
+      properties:
+        id: { type: integer }
+        amount_paise: { type: integer }
+        paid_on: { type: string, format: date }
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        recorded_by: { type: string, description: Name of the user. }
+        cancellation:
+          oneOf:
+            - $ref: '#/components/schemas/Cancellation'
+            - type: 'null'
+
+    Cancellation:
+      type: object
+      required: [cancelled_by, cancelled_at, reason]
+      properties:
+        cancelled_by: { type: string, description: Name of the admin. }
+        cancelled_at: { type: string, format: date-time }
+        reason: { type: string }
+
+    PaymentAnswer:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Payment' }
+
+    Dashboard:
+      type: object
+      required: [total_students, collected_this_month_paise, total_pending_paise, monthly_collection]
+      properties:
+        total_students: { type: integer }
+        collected_this_month_paise: { type: integer }
+        total_pending_paise: { type: integer }
+        monthly_collection:
+          type: array
+          description: Oldest month first. A month without payments has 0.
+          minItems: 12
+          maxItems: 12
+          items:
+            type: object
+            required: [month, amount_paise]
+            properties:
+              month: { type: string, examples: ['2026-12'] }
+              amount_paise: { type: integer }
+
+    ReminderLanguage:
+      type: string
+      enum: [en, hi]
+      description: English or Hindi.
+
+    ReminderDraft:
+      type: object
+      required:
+        - id
+        - status
+        - language
+        - amount_paise
+        - body
+        - error
+        - is_sample
+        - input_tokens
+        - output_tokens
+        - cost_micro_usd
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [queued, ready, failed, approved] }
+        language: { $ref: '#/components/schemas/ReminderLanguage' }
+        amount_paise: { type: integer, description: The pending balance when the draft was asked for. }
+        body: { type: [string, 'null'] }
+        error: { type: [string, 'null'], description: Why the draft failed. }
+        is_sample: { type: boolean, description: True if no API key is set and the text was not written by AI. }
+        input_tokens: { type: integer }
+        output_tokens: { type: integer }
+        cost_micro_usd:
+          type: [integer, 'null']
+          description: Cost in millionths of a US dollar. Null if the price of the model is not known.
+
+    ReminderDraftAnswer:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/ReminderDraft' }
+
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          description: The messages for each field.
+          additionalProperties:
+            type: array
+            items: { type: string }
