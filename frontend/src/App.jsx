@@ -49,10 +49,14 @@ export function AppRoutes() {
 
 /** This only hides the screens. The API checks login and role again on every request. */
 function RequireLogin() {
-  const { user } = useAuth()
+  const { user, status } = useAuth()
   const location = useLocation()
 
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  if (!user) {
+    // Come back to this page after login, but not after "Log out": the next person may be someone else.
+    const from = status === 'logged-out' ? '/' : location.pathname + location.search
+    return <Navigate to="/login" replace state={{ from }} />
+  }
 
   return <Layout />
 }

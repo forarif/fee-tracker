@@ -49,3 +49,19 @@ test('too many attempts show the message of the API', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts. Please wait a minute')
 })
+
+test('after "Log out" the next person starts at the dashboard, not at the last page', async () => {
+  mockApi({
+    'GET /api/me': [200, { data: STAFF }],
+    'GET /api/students?search=&page=1': [200, { data: [], meta: { current_page: 1, last_page: 1 } }],
+    'POST /api/logout': [204],
+    'POST /api/login': [200, { data: STAFF }],
+    'GET /api/dashboard': [200, { data: { total_students: 0 } }],
+  })
+  renderApp('/students')
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+  await fillAndSubmit('password')
+
+  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+})

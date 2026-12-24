@@ -38,10 +38,12 @@ export default function AuthProvider({ children }) {
       },
       async login(credentials) {
         setUser((await api('/api/login', { method: 'POST', body: credentials })).data)
+        setStatus('ready')
       },
       async logout() {
         await api('/api/logout', { method: 'POST' })
         setUser(null)
+        setStatus('logged-out')
       },
     }),
     [user, status, checkSession],
