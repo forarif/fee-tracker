@@ -21,7 +21,7 @@ class SaveStudentRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
             'phone' => ['required', 'string', 'regex:/^\+?[0-9]{10,15}$/'],
-            'total_fee_paise' => ['required', 'integer', 'min:1', 'max:'.self::MAX_FEE_PAISE],
+            'total_fee_paise' => ['required', 'integer:strict', 'min:1', 'max:'.self::MAX_FEE_PAISE],
         ];
     }
 

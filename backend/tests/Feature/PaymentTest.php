@@ -6,7 +6,10 @@ use App\Models\Payment;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class PaymentTest extends TestCase
@@ -60,6 +63,9 @@ class PaymentTest extends TestCase
 
         $this->pay(0, '2026-12-25')->assertJsonValidationErrors('amount_paise');
         $this->pay(-100, '2026-12-25')->assertJsonValidationErrors('amount_paise');
+        $this->pay(true, '2026-12-25')->assertJsonValidationErrors('amount_paise');
+        $this->pay(100.5, '2026-12-25')->assertJsonValidationErrors('amount_paise');
+        $this->pay(100, '0202-12-25')->assertJsonValidationErrors('paid_on');
         $this->pay(100, '2026-12-26')->assertJsonValidationErrors('paid_on');
         $this->pay(100, '2026-12-25', 'cheque')->assertJsonValidationErrors('method');
         $this->assertDatabaseCount('payments', 0);
@@ -85,12 +91,33 @@ class PaymentTest extends TestCase
         $this->assertModelExists($this->student);
     }
 
-    private function pay(int $paise, ?string $date = null, string $method = 'upi')
+    public function test_the_same_request_sent_twice_saves_one_payment(): void
+    {
+        $id = (string) Str::uuid();
+
+        // For example the first answer was lost on a bad connection, so the user pressed Save again.
+        $first = $this->pay(30000, requestId: $id)->assertCreated()->json('data.id');
+        $this->pay(30000, requestId: $id)->assertOk()->assertJsonPath('data.id', $first);
+        $this->assertDatabaseCount('payments', 1);
+
+        // The same ID with another amount is a mistake, so it is not hidden.
+        $this->pay(20000, requestId: $id)->assertConflict();
+
+        // A new payment of the same amount is allowed.
+        $this->pay(30000)->assertCreated();
+        $this->assertDatabaseCount('payments', 2);
+    }
+
+    /**
+     * @return TestResponse<Response>
+     */
+    private function pay(mixed $paise, ?string $date = null, string $method = 'upi', ?string $requestId = null): TestResponse
     {
         return $this->postJson("/api/students/{$this->student->id}/payments", [
             'amount_paise' => $paise,
             'paid_on' => $date ?? today()->toDateString(),
             'method' => $method,
+            'request_id' => $requestId ?? (string) Str::uuid(),
         ]);
     }
 }

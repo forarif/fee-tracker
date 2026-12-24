@@ -23,6 +23,7 @@ class PaymentFactory extends Factory
             'recorded_by' => User::factory(),
             'amount_paise' => 100000,
             'paid_on' => today(),
+            'request_id' => fake()->uuid(),
             'method' => fake()->randomElement(PaymentMethod::cases()),
         ];
     }

@@ -56,6 +56,14 @@ class StudentTest extends TestCase
         $this->assertModelMissing($student);
     }
 
+    public function test_a_missing_student_gives_a_404_without_class_names(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->getJson('/api/students/999')
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'Not found.']);
+    }
+
     public function test_students_can_be_searched_and_are_paginated(): void
     {
         $this->actingAs(User::factory()->create());

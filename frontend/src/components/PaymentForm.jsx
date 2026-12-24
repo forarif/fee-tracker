@@ -10,6 +10,8 @@ export default function PaymentForm({ student, onSaved }) {
   const [amount, setAmount] = useState('')
   const [paidOn, setPaidOn] = useState(todayInIndia)
   const [method, setMethod] = useState('cash')
+  // One ID per payment. If the answer is lost and the user tries again, the API sees the same ID and saves it once.
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID())
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
@@ -27,9 +29,10 @@ export default function PaymentForm({ student, onSaved }) {
     try {
       await api(`/api/students/${student.id}/payments`, {
         method: 'POST',
-        body: { amount_paise: paise, paid_on: paidOn, method },
+        body: { amount_paise: paise, paid_on: paidOn, method, request_id: requestId },
       })
       setAmount('')
+      setRequestId(crypto.randomUUID())
       onSaved(`Payment of ${formatPaise(paise)} saved. The receipt will be emailed to ${student.email}.`)
     } catch (failure) {
       setError(failure)

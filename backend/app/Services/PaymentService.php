@@ -34,6 +34,14 @@ class PaymentService
             // The second one waits here, then reads the balance left by the first.
             $student = Student::lockForUpdate()->findOrFail($student->id)->loadPaid();
 
+            // If the first answer was lost, the same request comes again. Return the saved payment, do not add another.
+            if ($saved = Payment::firstWhere('request_id', $data['request_id'])) {
+                $isSamePayment = $saved->student_id === $student->id && $saved->amount_paise === $data['amount_paise'];
+                abort_unless($isSamePayment, 409, 'This payment was already saved with other details. Reload the page to see it.');
+
+                return $saved;
+            }
+
             if ($data['amount_paise'] > $student->pendingPaise()) {
                 throw ValidationException::withMessages([
                     'amount_paise' => 'The payment cannot be more than the pending balance.',
