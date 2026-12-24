@@ -1,0 +1,65 @@
+# Local demo: "docker compose up --build", then open http://localhost:5180
+name: fee-tracker
+
+x-api-environment: &api-environment
+  APP_DEBUG: 'false'
+  DB_HOST: db
+  # Receipt emails are written to the log: "docker compose logs worker"
+  LOG_CHANNEL: stderr
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: fee_tracker
+      # No password, because only the containers of this project can reach the database. It has no public port.
+      MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: [CMD, mysqladmin, ping, --host=127.0.0.1, --silent]
+      interval: 3s
+      retries: 40
+
+  api:
+    build: ./backend
+    environment: *api-environment
+    volumes:
+      - state:/state
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, php, -r, 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);']
+      interval: 3s
+      retries: 40
+
+  worker:
+    build: ./backend
+    command: [php, artisan, queue:work]
+    environment:
+      <<: *api-environment
+      # Optional. Put the key in a file named .env next to this file. Without it, reminders use a sample text.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - state:/state:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      # Only this computer can open the demo, because its passwords are public.
+      - 127.0.0.1:5180:80
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1/sanctum/csrf-cookie']
+      interval: 3s
+      retries: 20
+
+volumes:
+  db:
+  state:
