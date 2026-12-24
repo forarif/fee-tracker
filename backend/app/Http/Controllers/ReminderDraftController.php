@@ -8,7 +8,9 @@ use App\Http\Requests\StoreReminderDraftRequest;
 use App\Http\Resources\ReminderDraftResource;
 use App\Models\ReminderDraft;
 use App\Models\Student;
+use App\Models\User;
 use App\Services\Reminders\ReminderService;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -28,22 +30,25 @@ class ReminderDraftController extends Controller
         return response()->json(['data' => $draft === null ? null : new ReminderDraftResource($draft)]);
     }
 
-    public function store(StoreReminderDraftRequest $request, Student $student): JsonResponse
+    public function store(StoreReminderDraftRequest $request, Student $student, #[CurrentUser] User $user): JsonResponse
     {
         Gate::authorize('create', ReminderDraft::class);
 
-        $draft = $this->reminders->request($student, $request->user(), $request->enum('language', ReminderLanguage::class));
+        $draft = $this->reminders->request($student, $user, ReminderLanguage::from($request->validated('language')));
 
         // 202 means accepted, but not finished: a worker writes the text.
         return (new ReminderDraftResource($draft))->response()->setStatusCode(202);
     }
 
-    public function approve(ApproveReminderDraftRequest $request, ReminderDraft $draft): ReminderDraftResource
-    {
+    public function approve(
+        ApproveReminderDraftRequest $request,
+        ReminderDraft $draft,
+        #[CurrentUser] User $user,
+    ): ReminderDraftResource {
         Gate::authorize('approve', $draft);
 
         return new ReminderDraftResource(
-            $this->reminders->approve($draft, $request->user(), $request->validated('body')),
+            $this->reminders->approve($draft, $user, $request->validated('body')),
         );
     }
 }

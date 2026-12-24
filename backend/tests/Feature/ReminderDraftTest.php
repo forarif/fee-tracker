@@ -174,7 +174,7 @@ class ReminderDraftTest extends TestCase
 
         foreach (['en' => 'Dear Ravi,', 'hi' => 'प्रिय Ravi,'] as $language => $greeting) {
             $this->ask($language)->assertAccepted();
-            (new WriteReminderDraft(ReminderDraft::latest('id')->first()))->handle($this->app->make(ReminderWriter::class));
+            (new WriteReminderDraft(ReminderDraft::latest('id')->firstOrFail()))->handle($this->app->make(ReminderWriter::class));
 
             $data = $this->draft()->assertJson(['data' => [
                 'status' => 'ready', 'is_sample' => true, 'input_tokens' => 0, 'cost_micro_usd' => 0,

@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read Student $student
+ */
 #[Fillable([
     'student_id', 'requested_by', 'approved_by', 'approved_at', 'language', 'status', 'amount_paise', 'body', 'error',
 ])]

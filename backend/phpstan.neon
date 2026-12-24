@@ -1,0 +1,13 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    # Read the types of model attributes from the casts() methods.
+    parseModelCastsMethod: true
+    paths:
+        - app
+        - bootstrap/app.php
+        - database
+        - routes
+        - tests

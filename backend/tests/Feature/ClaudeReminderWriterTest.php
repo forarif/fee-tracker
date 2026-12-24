@@ -14,6 +14,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Message\RequestInterface;
 use Tests\TestCase;
 
 /**
@@ -21,7 +22,7 @@ use Tests\TestCase;
  */
 class ClaudeReminderWriterTest extends TestCase
 {
-    /** @var array<int, array{request: Request}> */
+    /** @var list<RequestInterface> */
     private array $sent = [];
 
     public function test_it_sends_only_the_first_name_and_language_and_reads_the_json_answer(): void
@@ -34,7 +35,7 @@ class ClaudeReminderWriterTest extends TestCase
         $this->assertFalse($reply->isSample);
 
         $this->assertCount(1, $this->sent);
-        $body = json_decode((string) $this->sent[0]['request']->getBody(), true);
+        $body = json_decode((string) $this->sent[0]->getBody(), true);
         $this->assertSame('claude-opus-5-6', $body['model']);
         $this->assertSame([['role' => 'user', 'content' => '{"first_name":"Ravi","language":"Hindi"}']], $body['messages']);
         $this->assertSame('low', $body['output_config']['effort']);
@@ -98,7 +99,9 @@ class ClaudeReminderWriterTest extends TestCase
     private function writer(Response|ConnectException ...$answers): ClaudeReminderWriter
     {
         $handler = HandlerStack::create(new MockHandler(array_values($answers)));
-        $handler->push(Middleware::history($this->sent));
+        $handler->push(Middleware::tap(function (RequestInterface $request) {
+            $this->sent[] = $request;
+        }));
 
         $client = new Client(apiKey: 'fake-key-for-tests', requestOptions: [
             'transporter' => new HttpClient(['handler' => $handler, 'http_errors' => false]),

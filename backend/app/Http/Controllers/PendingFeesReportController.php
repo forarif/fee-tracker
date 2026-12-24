@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Student;
 use App\Services\PendingFeesReport;
 use Illuminate\Support\Facades\Gate;
+use SplFileObject;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PendingFeesReportController extends Controller
@@ -14,11 +15,7 @@ class PendingFeesReportController extends Controller
         Gate::authorize('viewAny', Student::class);
 
         return response()->streamDownload(
-            function () use ($report) {
-                $output = fopen('php://output', 'w');
-                $report->write($output);
-                fclose($output);
-            },
+            fn () => $report->write(new SplFileObject('php://output', 'w')),
             'pending-fees-'.today()->toDateString().'.csv',
             ['Content-Type' => 'text/csv; charset=UTF-8'],
         );

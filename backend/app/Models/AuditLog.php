@@ -10,6 +10,8 @@ use LogicException;
 
 /**
  * Who did what, when and why. Entries can be added, but never changed or deleted.
+ *
+ * @property-read User $user
  */
 #[Fillable(['user_id', 'payment_id', 'action', 'reason'])]
 class AuditLog extends Model

@@ -12,6 +12,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property-read Student $student
+ * @property-read User $recorder
+ */
 #[Fillable(['amount_paise', 'paid_on', 'method', 'request_id'])]
 class Payment extends Model
 {

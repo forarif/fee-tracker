@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property-read int|string|null $paid_paise Added by withPaid() and loadPaid(). MySQL returns a sum as text.
+ */
 #[Fillable(['name', 'email', 'phone', 'total_fee_paise'])]
 class Student extends Model
 {

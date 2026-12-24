@@ -18,7 +18,7 @@ class StudentService
     {
         return Student::query()
             ->withPaid()
-            ->when($search !== null, fn ($query) => $query->search($search))
+            ->when($search, fn ($query, string $search) => $query->search($search))
             ->orderBy('name')
             // Names can repeat, so the ID keeps the page order stable.
             ->orderBy('id')

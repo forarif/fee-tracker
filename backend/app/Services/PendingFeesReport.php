@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Student;
 use App\Support\Money;
+use SplFileObject;
 
 class PendingFeesReport
 {
@@ -11,17 +12,15 @@ class PendingFeesReport
 
     /**
      * Write the CSV one row at a time, so a long list does not fill the memory.
-     *
-     * @param  resource  $output
      */
-    public function write($output): void
+    public function write(SplFileObject $output): void
     {
         // This mark tells Excel that the file is UTF-8, so Hindi names are readable.
-        fwrite($output, "\u{FEFF}");
-        fputcsv($output, self::HEADINGS, escape: '');
+        $output->fwrite("\u{FEFF}");
+        $output->fputcsv(self::HEADINGS, escape: '');
 
         foreach (Student::query()->withPaid()->withPending()->orderBy('name')->orderBy('id')->cursor() as $student) {
-            fputcsv($output, [
+            $output->fputcsv([
                 $this->safe($student->name),
                 $this->safe($student->email),
                 $this->safe($student->phone),
