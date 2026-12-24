@@ -32,28 +32,41 @@ function messageFor(status, payload) {
   return payload?.message ?? 'The request failed. Please try again.'
 }
 
-/** One place for every API call: CSRF token, JSON and errors. */
-export async function api(path, { method = 'GET', body, signal } = {}) {
-  const request = { method, body, signal }
+async function request(path, { method = 'GET', body, signal } = {}) {
+  const options = { method, body, signal }
   let response
 
   try {
     if (method !== 'GET' && !csrfToken()) await fetch('/sanctum/csrf-cookie', { signal })
-    response = await send(path, request)
+    response = await send(path, options)
 
     // 419 means the CSRF token is old. Laravel did nothing yet, so it is safe to try once more.
     if (response.status === 419) {
       await fetch('/sanctum/csrf-cookie', { signal })
-      response = await send(path, request)
+      response = await send(path, options)
     }
   } catch (error) {
     if (error.name === 'AbortError') throw error
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')
   }
 
-  const payload = response.status === 204 ? null : await response.json().catch(() => null)
-  if (response.ok) return payload
+  if (response.ok) return response
 
+  const payload = await response.json().catch(() => null)
   if (response.status === 401) onUnauthorized()
   throw new ApiError(response.status, messageFor(response.status, payload), payload?.errors)
+}
+
+/** One place for every API call: CSRF token, JSON and errors. */
+export async function api(path, options) {
+  const response = await request(path, options)
+  return response.status === 204 ? null : response.json()
+}
+
+/** Save a file from the API. A plain link would open the error text as a page if the session has ended. */
+export async function download(path, filename) {
+  const url = URL.createObjectURL(await (await request(path)).blob())
+  const link = Object.assign(document.createElement('a'), { href: url, download: filename })
+  link.click()
+  URL.revokeObjectURL(url)
 }

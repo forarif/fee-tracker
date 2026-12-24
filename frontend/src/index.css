@@ -167,6 +167,104 @@ main:focus {
   font-variant-numeric: tabular-nums;
 }
 
+/* Chart */
+.chart {
+  position: relative;
+  height: 200px;
+  margin: 1.75rem 0 2.25rem 3rem;
+}
+
+.chart-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
+}
+
+.chart-line span {
+  position: absolute;
+  top: -0.65rem;
+  right: 100%;
+  padding-right: 0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.chart-columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+/* The full column reacts to the mouse, so a small bar is easy to reach. */
+.chart-column {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.chart-bar {
+  width: 60%;
+  max-width: 24px;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+}
+
+.chart-month {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.chart-tip {
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  z-index: 1;
+  display: none;
+  padding: 0.3rem 0.6rem;
+  background: var(--ink);
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 0.8rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.chart-tip strong {
+  display: block;
+}
+
+.chart-column:hover {
+  background: var(--accent-soft);
+}
+
+.chart-column:hover .chart-tip {
+  display: block;
+}
+
+/* Keep the first and last tips inside the page. */
+.chart-column:first-child .chart-tip {
+  left: 0;
+}
+
+.chart-column:last-child .chart-tip {
+  right: 0;
+}
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.chart-table {
+  max-width: 360px;
+  margin-top: 0.75rem;
+}
+
 /* Buttons and badges */
 .button {
   display: inline-block;
@@ -384,6 +482,10 @@ select {
 
   .totals dd {
     font-size: 1.2rem;
+  }
+
+  .chart-month {
+    font-size: 0.65rem;
   }
 
   .table thead {

@@ -13,6 +13,11 @@ export function formatDate(date) {
   })
 }
 
+/** "2026-12" becomes "Dec 2026" */
+export function formatMonth(month, options = { month: 'short', year: 'numeric' }) {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-IN', { ...options, timeZone: 'UTC' })
+}
+
 /** "2026-12-24T18:05:00+05:30" becomes "24 Dec 2026, 6:05 pm" in Indian time */
 export function formatDateTime(timestamp) {
   return new Date(timestamp).toLocaleString('en-IN', {
