@@ -21,7 +21,9 @@ export default function Students() {
     if (search !== text.trim()) setText(search)
   }
 
-  const { data, error, loading, reload } = useApi(`/api/students?${new URLSearchParams({ search, page })}`)
+  const { data, error, loading, reload } = useApi(`/api/students?${new URLSearchParams({ search, page })}`, {
+    keepPrevious: true,
+  })
 
   // Wait until typing stops, so each letter does not send a request.
   useEffect(() => {

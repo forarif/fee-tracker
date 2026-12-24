@@ -13,7 +13,7 @@ export default function Field({ label, name, errors, as: Input = 'input', ...pro
         {...props}
       />
       {error && (
-        <p className="field-error" id={`${name}-error`}>
+        <p className="field-error" id={`${name}-error`} role="alert">
           {error}
         </p>
       )}

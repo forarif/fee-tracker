@@ -11,6 +11,12 @@ import { PAYMENT_METHODS } from '../utils/paymentMethods'
 
 export default function StudentDetail() {
   const { id } = useParams()
+
+  // The key starts a fresh page for each student, so no message or typed amount moves to another student.
+  return <Details key={id} id={id} />
+}
+
+function Details({ id }) {
   const { isAdmin } = useAuth()
   const student = useApi(`/api/students/${id}`)
   const payments = useApi(`/api/students/${id}/payments`)

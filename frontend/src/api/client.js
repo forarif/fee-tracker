@@ -27,7 +27,6 @@ function send(path, { method, body, signal }) {
 }
 
 function messageFor(status, payload) {
-  if (status === 429) return 'Too many attempts. Please wait a minute and try again.'
   if (status === 404) return 'This record was not found.'
   if (status >= 500) return 'Something went wrong. Please try again.'
   return payload?.message ?? 'The request failed. Please try again.'

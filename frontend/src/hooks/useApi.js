@@ -4,10 +4,12 @@ import { api } from '../api/client'
 const EMPTY = { path: null, data: null, error: null }
 
 /**
- * Load data from the API. While a new path loads, the old data stays available,
- * so a list does not flicker during a search. Pass null to load nothing.
+ * Load data from the API. Pass null to load nothing.
+ *
+ * With keepPrevious, the old data stays while a new path loads, so a list does not flicker during a search.
+ * It is off by default, so a page never shows one student's data under another student's address.
  */
-export function useApi(path) {
+export function useApi(path, { keepPrevious = false } = {}) {
   const [result, setResult] = useState(EMPTY)
   const [version, setVersion] = useState(0)
 
@@ -35,5 +37,7 @@ export function useApi(path) {
 
   const loading = Boolean(path) && result.path !== path
 
-  return { data: result.data, error: loading ? null : result.error, loading, reload }
+  const data = loading && !keepPrevious ? null : result.data
+
+  return { data, error: loading ? null : result.error, loading, reload }
 }
